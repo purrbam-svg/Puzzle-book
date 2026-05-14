@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Puzzle Book Generator — House of Bling</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+font-family: ‘Lato’, sans-serif;
+background: #1c1c2e;
+color: #e8e6f0;
+min-height: 100vh;
+}
+
+/* ── TOP NAV ── */
+.topnav {
+background: #131320;
+padding: 14px 20px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+border-bottom: 1px solid #2e2e50;
+position: sticky;
+top: 0;
+z-index: 100;
+}
+.topnav-logo {
+font-family: ‘Playfair Display’, serif;
+font-size: 16px;
+font-weight: 900;
+color: #d4a843;
+}
+.topnav-logo small {
+display: block;
+font-family: ‘Lato’, sans-serif;
+font-size: 9px;
+letter-spacing: 2px;
+color: #6060a0;
+text-transform: uppercase;
+}
+
+/* ── MAIN CONTENT (vertical stack on mobile) ── */
+.main {
+max-width: 680px;
+margin: 0 auto;
+padding: 20px 16px 60px;
+display: flex;
+flex-direction: column;
+gap: 20px;
+}
+
+/* ── CARD ── */
+.card {
+background: #13132a;
+border: 1px solid #2e2e50;
+border-radius: 14px;
+padding: 20px;
+}
+.card-title {
+font-size: 10px;
+letter-spacing: 2.5px;
+text-transform: uppercase;
+color: #6060a0;
+font-weight: 700;
+margin-bottom: 14px;
+}
+
+/* ── FIELDS ── */
+label.field-label {
+font-size: 12px;
+color: #9090b8;
+margin-bottom: 6px;
+display: block;
+}
+input[type=text], input[type=number], select {
+width: 100%;
+background: #1c1c2e;
+border: 1px solid #2e2e50;
+border-radius: 8px;
+color: #e8e6f0;
+font-family: ‘Lato’, sans-serif;
+font-size: 17px;
+padding: 11px 14px;
+outline: none;
+-webkit-appearance: none;
+appearance: none;
+}
+input[type=text]:focus, input[type=number]:focus, select:focus { border-color: #d4a843; }
+input[type=text]::placeholder { color: #3a3a60; }
+select { cursor: pointer; background-image: url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘12’ height=‘8’ viewBox=‘0 0 12 8’%3E%3Cpath fill=’%236060a0’ d=‘M6 8L0 0h12z’/%3E%3C/svg%3E”); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+.field-row { display: flex; gap: 12px; }
+.field-row > div { flex: 1; }
+
+input[type=color] {
+width: 38px; height: 38px;
+border: 1px solid #2e2e50;
+border-radius: 8px;
+background: #1c1c2e;
+cursor: pointer;
+padding: 2px;
+-webkit-appearance: none;
+}
+.color-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.swatch { width: 26px; height: 26px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; flex-shrink: 0; }
+.swatch:active { border-color: #d4a843; }
+
+input[type=range] {
+-webkit-appearance: none; appearance: none;
+width: 100%; height: 5px;
+background: #2e2e50; border-radius: 99px; outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+-webkit-appearance: none;
+width: 20px; height: 20px; border-radius: 50%;
+background: #d4a843; cursor: pointer;
+}
+.range-row { display: flex; justify-content: space-between; font-size: 11px; color: #5050a0; margin-top: 5px; }
+
+/* ── BUTTONS ── */
+.btn-generate {
+width: 100%; border: none; border-radius: 12px;
+background: #d4a843; color: #1c1c2e;
+font-family: ‘Lato’, sans-serif; font-weight: 700;
+font-size: 16px; letter-spacing: 2px; text-transform: uppercase;
+padding: 16px; cursor: pointer;
+}
+.btn-generate:active { opacity: 0.85; }
+
+.export-btns { display: flex; flex-direction: column; gap: 10px; }
+.btn-export {
+width: 100%; border: 1px solid #2e2e50; border-radius: 10px;
+background: #1c1c2e; color: #d4a843;
+font-family: ‘Lato’, sans-serif; font-weight: 700;
+font-size: 15px; letter-spacing: 1px; text-transform: uppercase;
+padding: 14px; cursor: pointer;
+display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-export:active { background: #2e2e50; }
+
+/* ── PROGRESS ── */
+.progress-wrap { display: none; flex-direction: column; gap: 8px; margin-top: 4px; }
+.progress-wrap.show { display: flex; }
+.progress-bar-bg { background: #2e2e50; border-radius: 99px; height: 8px; overflow: hidden; }
+.progress-bar-fill { height: 100%; background: #d4a843; border-radius: 99px; width: 0%; transition: width 0.3s; }
+.progress-label { font-size: 12px; color: #9090b8; text-align: center; }
+
+/* ── STATUS BOX ── */
+.status-box {
+border-radius: 10px; padding: 12px 16px;
+font-size: 13px; line-height: 1.6; display: none;
+}
+.status-box.show { display: block; }
+.status-box.info { background: #12122a; border: 1px solid #2e2e50; color: #9090b8; }
+.status-box.warn { background: #2a1a00; border: 1px solid #6a4000; color: #d4a843; }
+.status-box.success { background: #0a2a0a; border: 1px solid #2a6a2a; color: #5adb6a; }
+
+/* ── PREVIEW ── */
+.preview-section { }
+.preview-label {
+font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+color: #6060a0; font-weight: 700; margin-bottom: 12px;
+}
+.preview-scroll {
+overflow-x: auto;
+-webkit-overflow-scrolling: touch;
+display: flex;
+flex-direction: column;
+align-items: center;
+gap: 16px;
+padding: 4px 0 8px;
+}
+
+/* ── PRINT PAGES ── */
+/* Shown in preview at 0.5 scale, but actual element is full size */
+.page-scaler {
+transform-origin: top left;
+flex-shrink: 0;
+}
+
+.print-page {
+background: white;
+display: flex;
+flex-direction: column;
+overflow: hidden;
+box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+}
+
+.pp-title {
+font-family: ‘Playfair Display’, serif;
+font-weight: 900;
+text-align: center;
+flex-shrink: 0;
+line-height: 1.15;
+}
+.pp-grid-wrap {
+flex: 1;
+display: flex;
+align-items: center;
+justify-content: center;
+overflow: hidden;
+}
+.pp-grid { display: grid; width: 100%; }
+.pp-cell {
+display: flex; align-items: center; justify-content: center;
+font-family: ‘Lato’, sans-serif; font-weight: 700;
+border: 0.5px solid #e0e0e0; aspect-ratio: 1; line-height: 1;
+}
+.pp-footer {
+flex-shrink: 0;
+display: flex; align-items: center; justify-content: space-between;
+font-family: ‘Lato’, sans-serif; font-weight: 700;
+letter-spacing: 1px; text-transform: uppercase;
+border-top: 1.5px solid #ccc; color: #333;
+}
+
+.ap-title {
+font-family: ‘Playfair Display’, serif; font-weight: 900;
+text-align: center; flex-shrink: 0;
+}
+.ap-grid-wrap {
+flex: 1; display: grid;
+grid-template-columns: 1fr 1fr 1fr;
+grid-template-rows: 1fr 1fr;
+overflow: hidden;
+}
+.ap-item {
+display: flex; flex-direction: column;
+align-items: center; justify-content: flex-start;
+border: 0.5px solid #eee; padding: 4px;
+overflow: hidden;
+}
+.ap-label {
+font-family: ‘Lato’, sans-serif; font-weight: 700;
+text-align: center; text-transform: uppercase; flex-shrink: 0;
+}
+.ap-grid { display: grid; width: 100%; flex: 1; }
+.ap-cell {
+display: flex; align-items: center; justify-content: center;
+font-family: ‘Lato’, sans-serif; font-weight: 700;
+border: 0.2px solid #f0f0f0; aspect-ratio: 1; line-height: 1;
+}
+
+/* off-screen render */
+#render-area {
+position: fixed; left: -9999px; top: 0;
+pointer-events: none; z-index: -1;
+}
+
+.empty-preview {
+text-align: center; padding: 40px 20px; color: #5050a0;
+font-size: 14px; line-height: 1.6;
+}
+.empty-preview .icon { font-size: 48px; margin-bottom: 12px; }
+</style>
+
+</head>
+<body>
+
+<div class="topnav">
+  <div class="topnav-logo">
+    Puzzle Book Generator
+    <small>House of Bling</small>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- STEP 1 -->
+
+  <div class="card">
+    <div class="card-title">Step 1 — Your Word</div>
+    <label class="field-label">Word to hide (e.g. SUN, LOVE, MOON)</label>
+    <input type="text" id="inp-word" placeholder="SUN" maxlength="20"
+      oninput="this.value=this.value.toUpperCase().replace(/[^A-Z]/g,'')">
+  </div>
+
+  <!-- STEP 2 -->
+
+  <div class="card">
+    <div class="card-title">Step 2 — Levels</div>
+    <div class="field-row">
+      <div>
+        <label class="field-label">From level</label>
+        <input type="number" id="inp-from" value="1" min="1" max="100">
+      </div>
+      <div>
+        <label class="field-label">To level</label>
+        <input type="number" id="inp-to" value="10" min="1" max="100">
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+
+  <div class="card">
+    <div class="card-title">Step 3 — Page Size</div>
+    <label class="field-label">Paper size</label>
+    <select id="inp-size">
+      <option value="a5">A5 — 5.8 × 8.3 inches</option>
+      <option value="6x9">6 × 9 inches</option>
+    </select>
+  </div>
+
+  <!-- STEP 4 -->
+
+  <div class="card">
+    <div class="card-title">Step 4 — Style</div>
+
+```
+<label class="field-label">Letter color</label>
+<div class="color-row">
+  <input type="color" id="inp-letter-color" value="#1a1a2e">
+  <div class="swatch" style="background:#1a1a2e" onclick="setColor('inp-letter-color','#1a1a2e')"></div>
+  <div class="swatch" style="background:#2d4a22" onclick="setColor('inp-letter-color','#2d4a22')"></div>
+  <div class="swatch" style="background:#7a1a1a" onclick="setColor('inp-letter-color','#7a1a1a')"></div>
+  <div class="swatch" style="background:#1a2a5a" onclick="setColor('inp-letter-color','#1a2a5a')"></div>
+  <div class="swatch" style="background:#5a3500" onclick="setColor('inp-letter-color','#5a3500')"></div>
+  <div class="swatch" style="background:#4a0a5a" onclick="setColor('inp-letter-color','#4a0a5a')"></div>
+  <div class="swatch" style="background:#000000" onclick="setColor('inp-letter-color','#000000')"></div>
+</div>
+
+<label class="field-label">Answer highlight color</label>
+<div class="color-row">
+  <input type="color" id="inp-answer-color" value="#d4a843">
+  <div class="swatch" style="background:#d4a843" onclick="setColor('inp-answer-color','#d4a843')"></div>
+  <div class="swatch" style="background:#e05a7a" onclick="setColor('inp-answer-color','#e05a7a')"></div>
+  <div class="swatch" style="background:#4fc3f7" onclick="setColor('inp-answer-color','#4fc3f7')"></div>
+  <div class="swatch" style="background:#5adb6a" onclick="setColor('inp-answer-color','#5adb6a')"></div>
+  <div class="swatch" style="background:#c084fc" onclick="setColor('inp-answer-color','#c084fc')"></div>
+  <div class="swatch" style="background:#fb923c" onclick="setColor('inp-answer-color','#fb923c')"></div>
+</div>
+
+<label class="field-label">Grid letter size</label>
+<input type="range" id="inp-font-size" min="5" max="16" value="10"
+  oninput="document.getElementById('font-size-val').textContent=this.value+'px'">
+<div class="range-row"><span>Small</span><span id="font-size-val">10px</span><span>Large</span></div>
+
+<div style="height:14px"></div>
+
+<label class="field-label">Title size</label>
+<input type="range" id="inp-title-size" min="14" max="40" value="26"
+  oninput="document.getElementById('title-size-val').textContent=this.value+'px'">
+<div class="range-row"><span>Small</span><span id="title-size-val">26px</span><span>Large</span></div>
+```
+
+  </div>
+
+  <!-- GENERATE -->
+
+<button class="btn-generate" onclick="generateBook()">⚡ GENERATE BOOK</button>
+
+  <!-- STATUS -->
+
+  <div class="status-box info show" id="status-box">
+    Enter your word and settings above, then tap Generate Book.
+  </div>
+
+  <!-- PREVIEW -->
+
+  <div class="preview-section">
+    <div class="preview-label" id="preview-label">Preview</div>
+    <div class="preview-scroll" id="pages-container">
+      <div class="empty-preview">
+        <div class="icon">📖</div>
+        Your puzzle pages will appear here after generating.
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPORT -->
+
+  <div class="card">
+    <div class="card-title">Export</div>
+    <div class="export-btns">
+      <button class="btn-export" onclick="exportPDF()">📄 Save as PDF</button>
+      <button class="btn-export" onclick="exportPNGs()">🖼 Save pages as PNG</button>
+    </div>
+    <div style="height:12px"></div>
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar"></div></div>
+      <div class="progress-label" id="progress-label-el">Processing...</div>
+    </div>
+    <div style="height:10px"></div>
+    <div style="font-size:11px;color:#5050a0;line-height:1.6">
+      <strong style="color:#7070a0">iPhone tip:</strong> After PDF opens, tap the
+      <strong style="color:#7070a0">Share button ↑</strong> → "Save to Files" or "Print".
+    </div>
+  </div>
+
+</div>
+
+<!-- off-screen render area -->
+
+<div id="render-area"></div>
+
+<script>
+// ═══════════════════════
+// PAGE DIMENSIONS (px at 96dpi)
+// A5  = 148mm×210mm
+// 6x9 = 152.4mm×228.6mm
+// ═══════════════════════
+const PAGE_DIMS = {
+  'a5':  { W: 559, H: 794, pdfW: 148,   pdfH: 210   },
+  '6x9': { W: 576, H: 864, pdfW: 152.4, pdfH: 228.6 },
+};
+
+const PADDING  = 26; // px inside page
+const FOOTER_H = 30; // px for footer
+
+const DIRECTIONS = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+
+let generatedPages = [];
+
+function setColor(id, hex) { document.getElementById(id).value = hex; }
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function getGridDims(level, pageSize) {
+  if (pageSize === 'a5') {
+    if (level <= 30) return { cols:15, rows:20 };
+    if (level <= 60) return { cols:17, rows:23 };
+    return { cols:19, rows:26 };
+  } else {
+    if (level <= 30) return { cols:17, rows:24 };
+    if (level <= 60) return { cols:19, rows:27 };
+    return { cols:21, rows:30 };
+  }
+}
+
+// ═══════════════════════
+// PUZZLE ENGINE
+// ═══════════════════════
+function countOccurrences(grid, word, rows, cols) {
+  let count = 0;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      for (const [dr,dc] of DIRECTIONS) {
+        let ok = true;
+        for (let i = 0; i < word.length; i++) {
+          const nr=r+dr*i, nc=c+dc*i;
+          if (nr<0||nr>=rows||nc<0||nc>=cols||grid[nr][nc]!==word[i]) { ok=false; break; }
+        }
+        if (ok) count++;
+      }
+  return count;
+}
+
+function tryBuildPuzzle(word, target, rows, cols) {
+  const letters = [...new Set(word.split(''))];
+  const grid = Array.from({length:rows}, () => Array(cols).fill(''));
+  const dirs = shuffle([...DIRECTIONS]);
+  let placed = 0, att = 0;
+
+  while (placed < target && att < 8000) {
+    att++;
+    const [dr,dc] = dirs[att % dirs.length];
+    const r = Math.floor(Math.random()*rows);
+    const c = Math.floor(Math.random()*cols);
+    let fits = true;
+    for (let i = 0; i < word.length; i++) {
+      const nr=r+dr*i, nc=c+dc*i;
+      if (nr<0||nr>=rows||nc<0||nc>=cols||(grid[nr][nc]!==''&&grid[nr][nc]!==word[i])) { fits=false; break; }
+    }
+    if (!fits) continue;
+    const backup = [];
+    for (let i = 0; i < word.length; i++) { backup.push(grid[r+dr*i][c+dc*i]); grid[r+dr*i][c+dc*i]=word[i]; }
+    if (countOccurrences(grid,word,rows,cols) === placed+1) placed++;
+    else for (let i = 0; i < word.length; i++) grid[r+dr*i][c+dc*i] = backup[i];
+  }
+  if (placed < target) return null;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      if (grid[r][c] !== '') continue;
+      const tryL = shuffle([...letters]);
+      let filled = false;
+      for (const l of tryL) {
+        grid[r][c] = l;
+        if (countOccurrences(grid,word,rows,cols) === target) { filled=true; break; }
+        grid[r][c] = '';
+      }
+      if (!filled) return null;
+    }
+  }
+  return grid;
+}
+
+function buildPuzzle(word, target, rows, cols) {
+  for (let i = 0; i < 300; i++) {
+    const g = tryBuildPuzzle(word, target, rows, cols);
+    if (g && countOccurrences(g,word,rows,cols) === target) return g;
+  }
+  return null;
+}
+
+function findAnswerCells(grid, word, rows, cols) {
+  const cells = new Set();
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++)
+      for (const [dr,dc] of DIRECTIONS) {
+        let ok = true;
+        for (let i = 0; i < word.length; i++) {
+          const nr=r+dr*i,nc=c+dc*i;
+          if (nr<0||nr>=rows||nc<0||nc>=cols||grid[nr][nc]!==word[i]) { ok=false; break; }
+        }
+        if (ok) for (let i=0;i<word.length;i++) cells.add(`${r+dr*i},${c+dc*i}`);
+      }
+  return cells;
+}
+
+// ═══════════════════════
+// BUILD PAGE ELEMENTS
+// ═══════════════════════
+function buildPuzzlePageEl(p, pageNum, word, pageSize, lColor, fSize, tSize) {
+  const dim = PAGE_DIMS[pageSize];
+  const page = document.createElement('div');
+  page.className = 'print-page';
+  page.style.cssText = `width:${dim.W}px;height:${dim.H}px;padding:${PADDING}px ${PADDING}px ${PADDING}px ${PADDING}px;`;
+
+  // Title
+  const title = document.createElement('div');
+  title.className = 'pp-title';
+  title.style.cssText = `font-size:${tSize};color:${lColor};padding-bottom:8px;`;
+  title.textContent = `${p.lvl} ${word}`;
+  page.appendChild(title);
+
+  // Grid
+  const gridWrap = document.createElement('div');
+  gridWrap.className = 'pp-grid-wrap';
+  const gridEl = document.createElement('div');
+  gridEl.className = 'pp-grid';
+  gridEl.style.gridTemplateColumns = `repeat(${p.cols}, 1fr)`;
+  p.grid.forEach((row, r) => {
+    row.forEach((letter, c) => {
+      const cell = document.createElement('div');
+      cell.className = 'pp-cell';
+      cell.style.cssText = `font-size:${fSize};color:${lColor};`;
+      cell.textContent = letter;
+      gridEl.appendChild(cell);
+    });
+  });
+  gridWrap.appendChild(gridEl);
+  page.appendChild(gridWrap);
+
+  // Footer — always at bottom, large enough to read
+  const footer = document.createElement('div');
+  footer.className = 'pp-footer';
+  footer.style.cssText = `height:${FOOTER_H}px;font-size:11px;margin-top:6px;padding-top:6px;`;
+  footer.innerHTML = `<span>House of Bling</span><span>Page ${pageNum}</span>`;
+  page.appendChild(footer);
+
+  return page;
+}
+
+function buildAnswerPageEl(batch, pageNum, word, pageSize, lColor, aColor) {
+  const dim = PAGE_DIMS[pageSize];
+  const page = document.createElement('div');
+  page.className = 'print-page';
+  page.style.cssText = `width:${dim.W}px;height:${dim.H}px;padding:${PADDING}px;`;
+
+  // Title
+  const title = document.createElement('div');
+  title.className = 'ap-title';
+  title.style.cssText = `font-size:20px;color:${lColor};padding-bottom:8px;`;
+  title.textContent = 'Answer Key';
+  page.appendChild(title);
+
+  // 3×2 grid of answers
+  const wrap = document.createElement('div');
+  wrap.className = 'ap-grid-wrap';
+
+  // Always 6 slots
+  const slots = [...batch];
+  while (slots.length < 6) slots.push(null);
+
+  slots.forEach(p => {
+    const item = document.createElement('div');
+    item.className = 'ap-item';
+
+    if (!p) { wrap.appendChild(item); return; }
+
+    const label = document.createElement('div');
+    label.className = 'ap-label';
+    label.style.cssText = `font-size:9px;color:${lColor};margin-bottom:3px;`;
+    label.textContent = `${p.lvl} ${word}`;
+    item.appendChild(label);
+
+    const ag = document.createElement('div');
+    ag.className = 'ap-grid';
+    ag.style.cssText = `grid-template-columns:repeat(${p.cols},1fr);`;
+
+    p.grid.forEach((row, r) => {
+      row.forEach((letter, c) => {
+        const cell = document.createElement('div');
+        cell.className = 'ap-cell';
+        const isAns = p.answerCells && p.answerCells.has(`${r},${c}`);
+        cell.style.cssText = isAns
+          ? `background:${aColor};color:#fff;border-color:${aColor};font-size:5px;`
+          : `color:${lColor};opacity:0.2;font-size:5px;`;
+        cell.textContent = letter;
+        ag.appendChild(cell);
+      });
+    });
+
+    item.appendChild(ag);
+    wrap.appendChild(item);
+  });
+
+  page.appendChild(wrap);
+
+  // Footer
+  const footer = document.createElement('div');
+  footer.className = 'pp-footer';
+  footer.style.cssText = `height:${FOOTER_H}px;font-size:11px;margin-top:6px;padding-top:6px;`;
+  footer.innerHTML = `<span>House of Bling</span><span>Page ${pageNum}</span>`;
+  page.appendChild(footer);
+
+  return page;
+}
+
+// ═══════════════════════
+// GENERATE BOOK
+// ═══════════════════════
+async function generateBook() {
+  const word = document.getElementById('inp-word').value.trim().toUpperCase();
+  if (!word || word.length < 2) { alert('Please enter a word (2+ letters).'); return; }
+
+  const from = parseInt(document.getElementById('inp-from').value);
+  const to   = parseInt(document.getElementById('inp-to').value);
+  if (isNaN(from)||isNaN(to)||from<1||to>100||from>to) {
+    alert('Levels must be 1–100 and From ≤ To.'); return;
+  }
+
+  const pageSize = document.getElementById('inp-size').value;
+  const lColor   = document.getElementById('inp-letter-color').value;
+  const aColor   = document.getElementById('inp-answer-color').value;
+  const fSize    = document.getElementById('inp-font-size').value + 'px';
+  const tSize    = document.getElementById('inp-title-size').value + 'px';
+
+  setStatus('info', `⏳ Building ${to - from + 1} puzzle pages… please wait.`);
+  generatedPages = [];
+
+  const container = document.getElementById('pages-container');
+  container.innerHTML = '<div class="empty-preview"><div class="icon">⏳</div>Building puzzles…</div>';
+
+  await new Promise(r => setTimeout(r, 80));
+  container.innerHTML = '';
+
+  const puzzleData = [];
+  const warnings = [];
+
+  for (let lvl = from; lvl <= to; lvl++) {
+    const { cols, rows } = getGridDims(lvl, pageSize);
+    const grid = buildPuzzle(word, lvl, rows, cols);
+    if (grid) {
+      puzzleData.push({ lvl, grid, rows, cols, answerCells: findAnswerCells(grid, word, rows, cols) });
+    } else {
+      warnings.push(lvl);
+      const letters = [...new Set(word.split(''))];
+      const fallback = Array.from({length:rows}, () => Array.from({length:cols}, () => letters[Math.floor(Math.random()*letters.length)]));
+      puzzleData.push({ lvl, grid: fallback, rows, cols, answerCells: new Set() });
+    }
+  }
+
+  const answerBatches = [];
+  for (let i = 0; i < puzzleData.length; i += 6)
+    answerBatches.push(puzzleData.slice(i, i+6));
+
+  const totalPages = puzzleData.length + answerBatches.length;
+  const dim = PAGE_DIMS[pageSize];
+
+  // Preview scale: fit within ~360px wide
+  const previewW = Math.min(360, window.innerWidth - 40);
+  const scale = previewW / dim.W;
+
+  let pageNum = 1;
+
+  puzzleData.forEach(p => {
+    const el = buildPuzzlePageEl(p, pageNum, word, pageSize, lColor, fSize, tSize);
+    generatedPages.push({ el, type: 'puzzle', lvl: p.lvl });
+
+    // Preview wrapper (scaled down)
+    const scaledH = dim.H * scale;
+    const outer = document.createElement('div');
+    outer.style.cssText = `position:relative;width:${previewW}px;height:${scaledH}px;flex-shrink:0;`;
+    const inner = document.createElement('div');
+    inner.style.cssText = `transform:scale(${scale});transform-origin:top left;width:${dim.W}px;height:${dim.H}px;`;
+    inner.appendChild(el.cloneNode(true));
+    outer.appendChild(inner);
+    container.appendChild(outer);
+    pageNum++;
+  });
+
+  answerBatches.forEach(batch => {
+    const el = buildAnswerPageEl(batch, pageNum, word, pageSize, lColor, aColor);
+    generatedPages.push({ el, type: 'answer' });
+
+    const scaledH = dim.H * scale;
+    const outer = document.createElement('div');
+    outer.style.cssText = `position:relative;width:${previewW}px;height:${scaledH}px;flex-shrink:0;`;
+    const inner = document.createElement('div');
+    inner.style.cssText = `transform:scale(${scale});transform-origin:top left;width:${dim.W}px;height:${dim.H}px;`;
+    inner.appendChild(el.cloneNode(true));
+    outer.appendChild(inner);
+    container.appendChild(outer);
+    pageNum++;
+  });
+
+  document.getElementById('preview-label').textContent =
+    `Preview — "${word}" Book — ${totalPages} pages`;
+
+  if (warnings.length) {
+    setStatus('warn', `⚠ Level(s) ${warnings.join(', ')} could not be solved exactly. Try regenerating.`);
+  } else {
+    setStatus('success', `✅ ${totalPages} pages ready! Scroll down to export.`);
+  }
+}
+
+// ═══════════════════════
+// RENDER FOR EXPORT
+// ═══════════════════════
+async function renderPageToCanvas(el, scale) {
+  const area = document.getElementById('render-area');
+  const clone = el.cloneNode(true);
+  clone.style.position = 'absolute';
+  clone.style.left = '0';
+  clone.style.top = '0';
+  area.innerHTML = '';
+  area.appendChild(clone);
+  await new Promise(r => setTimeout(r, 40));
+  const canvas = await html2canvas(clone, {
+    scale,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    width: clone.offsetWidth,
+    height: clone.offsetHeight,
+    logging: false,
+  });
+  area.innerHTML = '';
+  return canvas;
+}
+
+// ═══════════════════════
+// EXPORT PDF
+// Opens in new tab on iPhone — user taps Share → Save to Files
+// ═══════════════════════
+async function exportPDF() {
+  if (!generatedPages.length) { alert('Generate the book first!'); return; }
+
+  const pageSize = document.getElementById('inp-size').value;
+  const dim = PAGE_DIMS[pageSize];
+  const word = document.getElementById('inp-word').value.trim() || 'puzzle';
+
+  showProgress(true, 0, 'Building PDF…');
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [dim.pdfW, dim.pdfH] });
+
+  for (let i = 0; i < generatedPages.length; i++) {
+    showProgress(true, Math.round((i / generatedPages.length) * 92), `Page ${i+1} of ${generatedPages.length}…`);
+    const canvas = await renderPageToCanvas(generatedPages[i].el, 2);
+    const imgData = canvas.toDataURL('image/jpeg', 0.92);
+    if (i > 0) pdf.addPage([dim.pdfW, dim.pdfH], 'portrait');
+    pdf.addImage(imgData, 'JPEG', 0, 0, dim.pdfW, dim.pdfH);
+  }
+
+  showProgress(true, 100, 'Opening PDF…');
+  await new Promise(r => setTimeout(r, 200));
+
+  // Use data URI — works on iPhone Safari (no blob: popup issue)
+  const pdfDataUri = pdf.output('datauristring');
+  const newTab = window.open('', '_blank');
+  if (newTab) {
+    newTab.document.write(`
+      <!DOCTYPE html><html><head>
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>${word} Puzzle Book</title>
+      <style>
+        body { margin:0; background:#555; font-family:sans-serif; }
+        .bar { background:#1c1c2e; color:#d4a843; padding:12px 16px; font-size:13px; text-align:center; }
+        iframe { width:100%; height:calc(100vh - 48px); border:none; display:block; }
+      </style>
+
+```
+  </head><body>
+  <div class="bar">📄 ${word} Puzzle Book &nbsp;|&nbsp; Tap <strong>Share ↑</strong> → "Save to Files" or "Print"</div>
+  <iframe src="${pdfDataUri}"></iframe>
+  </body></html>
+`);
+newTab.document.close();
+```
+
+} else {
+// Popup blocked — fallback: embed in current page
+const fallback = document.createElement(‘a’);
+fallback.href = pdfDataUri;
+fallback.download = `${word}-puzzle-book.pdf`;
+fallback.click();
+}
+
+showProgress(false);
+}
+
+// ═══════════════════════
+// EXPORT PNG
+// Opens each page in new tab on iPhone
+// ═══════════════════════
+async function exportPNGs() {
+if (!generatedPages.length) { alert(‘Generate the book first!’); return; }
+const word = document.getElementById(‘inp-word’).value.trim() || ‘puzzle’;
+
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+if (isIOS) {
+// On iPhone: open all pages in one new tab as a scrollable gallery
+showProgress(true, 0, ‘Building images…’);
+const images = [];
+for (let i = 0; i < generatedPages.length; i++) {
+showProgress(true, Math.round((i / generatedPages.length) * 95), `Page ${i+1} of ${generatedPages.length}…`);
+const canvas = await renderPageToCanvas(generatedPages[i].el, 2);
+images.push(canvas.toDataURL(‘image/png’));
+}
+
+```
+showProgress(true, 99, 'Opening…');
+const newTab = window.open('', '_blank');
+if (newTab) {
+  const imgs = images.map((src, i) => `
+    <div style="margin-bottom:16px;text-align:center">
+      <div style="font-size:11px;color:#aaa;margin-bottom:4px">Page ${i+1} — Hold image → Save to Photos</div>
+      <img src="${src}" style="width:100%;max-width:560px;display:block;margin:0 auto;border:1px solid #ccc;">
+    </div>
+  `).join('');
+  newTab.document.write(`
+    <!DOCTYPE html><html><head>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>${word} Puzzle Book — Pages</title>
+    <style>body{margin:0;background:#555;padding:12px;} .bar{background:#1c1c2e;color:#d4a843;padding:12px;font-size:13px;text-align:center;border-radius:8px;margin-bottom:12px;}</style>
+    </head><body>
+    <div class="bar">Hold each image → "Save to Photos" &nbsp;or tap Share ↑ → "Save to Files"</div>
+    ${imgs}
+    </body></html>
+  `);
+  newTab.document.close();
+}
+showProgress(false);
+```
+
+} else {
+// Desktop: zip download
+const JSZip = window.JSZip;
+if (!JSZip) { alert(‘JSZip not loaded. Please refresh and try again.’); return; }
+const zip = new JSZip();
+const folder = zip.folder(`${word}-puzzle-book`);
+showProgress(true, 0, ‘Building images…’);
+for (let i = 0; i < generatedPages.length; i++) {
+showProgress(true, Math.round((i / generatedPages.length) * 88), `Page ${i+1} of ${generatedPages.length}…`);
+const canvas = await renderPageToCanvas(generatedPages[i].el, 3);
+const blob = await new Promise(res => canvas.toBlob(res, ‘image/png’));
+const num = String(i+1).padStart(3,‘0’);
+const name = generatedPages[i].type === ‘answer’ ? `answer-key-${num}.png` : `puzzle-page-${num}.png`;
+folder.file(name, blob);
+}
+showProgress(true, 96, ‘Creating zip…’);
+const content = await zip.generateAsync({ type: ‘blob’ });
+const url = URL.createObjectURL(content);
+const a = document.createElement(‘a’);
+a.href = url; a.download = `${word}-puzzle-book.zip`; a.click();
+URL.revokeObjectURL(url);
+showProgress(false);
+}
+}
+
+// ═══════════════════════
+// HELPERS
+// ═══════════════════════
+function setStatus(type, msg) {
+const box = document.getElementById(‘status-box’);
+box.className = `status-box ${type} show`;
+box.textContent = msg;
+}
+
+function showProgress(show, pct=0, label=’’) {
+document.getElementById(‘progress-wrap’).classList.toggle(‘show’, show);
+if (show) {
+document.getElementById(‘progress-bar’).style.width = pct + ‘%’;
+document.getElementById(‘progress-label-el’).textContent = label;
+}
+}
+</script>
+
+<!-- JSZip for desktop PNG zip -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+</body>
+</html>
